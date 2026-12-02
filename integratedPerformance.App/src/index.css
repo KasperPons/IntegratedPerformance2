@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+/*
+ * Salesforce Lightning theme, shared with ValueOptimisation.
+ *
+ * The app is styled with Tailwind utilities, so the theme is applied by re-pointing the palette scales those
+ * utilities use rather than editing every component:
+ *   slate   -> Lightning neutrals  (page #f3f3f3, borders #e5e5e5 / #c9c9c9, text #181818 / #444 / #5c5c5c)
+ *   vestas  -> Lightning brand blue (#0b5cab links/buttons, #032d60 dark navy)
+ *   emerald -> Lightning success green,  amber -> warning orange,  red -> error red
+ * Radii follow the Lightning cards/inputs (12px cards, 8px controls); buttons are pills (rounded-full).
+ * Class strings shared by several components are in src/lib/theme.ts; the shared dialog in src/components/ui.tsx.
+ */
+@theme {
+  --font-sans: "Salesforce Sans", -apple-system, "Segoe UI", Arial, Helvetica, sans-serif;
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  --shadow-sm: 0 0 0 0 transparent;
+  --shadow-lg: 0 2px 3px 0 rgb(0 0 0 / 0.16);
+
+  --color-slate-50: #f9f9f9;
+  --color-slate-100: #f3f3f3;
+  --color-slate-200: #e5e5e5;
+  --color-slate-300: #c9c9c9;
+  --color-slate-400: #747474;
+  --color-slate-500: #5c5c5c;
+  --color-slate-600: #444444;
+  --color-slate-700: #2e2e2e;
+  --color-slate-800: #242424;
+  --color-slate-900: #181818;
+  --color-slate-950: #080707;
+
+  --color-vestas-50: #eef4ff;
+  --color-vestas-100: #d8e6fe;
+  --color-vestas-200: #b6d4fa;
+  --color-vestas-300: #7fb0f0;
+  --color-vestas-400: #1b96ff;
+  --color-vestas-500: #0176d3;
+  --color-vestas-600: #0b5cab;
+  --color-vestas-700: #0b5cab;
+  --color-vestas-800: #014486;
+  --color-vestas-900: #032d60;
+  --color-vestas-950: #021f45;
+
+  --color-emerald-50: #ebf7e6;
+  --color-emerald-100: #cdefc4;
+  --color-emerald-200: #aee6a3;
+  --color-emerald-300: #91db8b;
+  --color-emerald-400: #5ebe69;
+  --color-emerald-500: #3ba755;
+  --color-emerald-600: #2e844a;
+  --color-emerald-700: #194e31;
+  --color-emerald-800: #12402a;
+  --color-emerald-900: #0b2b1a;
+
+  --color-amber-50: #fff6ec;
+  --color-amber-100: #fde8cb;
+  --color-amber-200: #fcd29f;
+  --color-amber-300: #ffb75d;
+  --color-amber-400: #fe9339;
+  --color-amber-500: #e67a15;
+  --color-amber-600: #b86106;
+  --color-amber-700: #8c4b02;
+  --color-amber-800: #6b3a02;
+  --color-amber-900: #4d2a01;
+
+  --color-red-50: #fef1ee;
+  --color-red-100: #fde4de;
+  --color-red-200: #fbc2b9;
+  --color-red-300: #f9998e;
+  --color-red-400: #fe5c4c;
+  --color-red-500: #ea001e;
+  --color-red-600: #ba0517;
+  --color-red-700: #8e030f;
+  --color-red-800: #640103;
+  --color-red-900: #450103;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    background-color: var(--color-slate-100);
+    color: var(--color-slate-900);
+    font-family: var(--font-sans);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  /* Lightning text inputs: white, 1px slate-300 border, rounded; brand-blue border + soft halo on focus. Shared input classes
+     (lib/theme.ts inputClass) rely on these and do not repeat them. */
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]),
+  select,
+  textarea {
+    border-color: var(--color-slate-300);
+    border-radius: var(--radius-md);
+  }
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]):focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--color-vestas-500);
+    box-shadow: 0 0 3px var(--color-vestas-500);
+  }
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"] {
+    accent-color: var(--color-vestas-600);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-vestas-500);
+    outline-offset: 1px;
+  }
+
+  ::selection {
+    background: var(--color-vestas-100);
+  }
+}

@@ -1,0 +1,351 @@
+{
+  "info": {
+    "name": "Integrated Performance API",
+    "description": "Direct IntPerf dev API requests (live OpenAPI: {{intperf_base_url}}/openapi.json). Set tenant_id, client_id, client_secret and app_client_id in a private Postman environment. Send Authentication / Get access token first; its post-response script stores intperf_access_token in the active environment. Repeat when the token expires (~1 hour). The credentials are not included in this export. A Vestas network connection and trusted Vestas CA may be required. Write requests can change server data: review their bodies before sending.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{intperf_access_token}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "intperf_base_url", "value": "https://intperf-api.ns-azweu-dev.vks.vestas.net" },
+    { "key": "app_base_url", "value": "http://localhost:5000" },
+    { "key": "curve_id", "value": "" },
+    { "key": "load_model_id", "value": "" },
+    { "key": "performance_specification_part_id", "value": "" },
+    { "key": "performance_specification_part_version_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Get access token",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "client_credentials", "type": "text" },
+                { "key": "client_id", "value": "{{client_id}}", "type": "text" },
+                { "key": "client_secret", "value": "{{client_secret}}", "type": "text" },
+                { "key": "scope", "value": "api://{{app_client_id}}/.default", "type": "text" }
+              ]
+            },
+            "url": "https://login.microsoftonline.com/{{tenant_id}}/oauth2/v2.0/token",
+            "description": "Requires private environment variables tenant_id, client_id (caller), client_secret and app_client_id (IntPerf API registration). Do not export your environment with credentials."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "if (pm.response.code === 200) {",
+                "  const token = pm.response.json().access_token;",
+                "  if (token) pm.environment.set('intperf_access_token', token);",
+                "}"
+              ]
+            }
+          }],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Power curves",
+      "item": [
+        {
+          "name": "List power curves",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }],
+            "url": {
+              "raw": "{{intperf_base_url}}/api/v1/power-curves/?limit=40&offset=0&include_data=metadata_only",
+              "host": ["{{intperf_base_url}}"],
+              "path": ["api", "v1", "power-curves", ""],
+              "query": [
+                { "key": "power_curve_type", "value": "TECHNICAL", "disabled": true },
+                { "key": "limit", "value": "40" },
+                { "key": "offset", "value": "0" },
+                { "key": "include_data", "value": "metadata_only" },
+                { "key": "attributes", "value": "{}", "disabled": true },
+                { "key": "tags", "value": "{}", "disabled": true }
+              ]
+            },
+            "description": "Lists paginated power curves. Optional power_curve_type: TECHNICAL or RELEASED; attributes and tags are JSON strings. count is the returned page size."
+          },
+          "response": []
+        },
+        {
+          "name": "Search power curves",
+          "request": {
+            "method": "GET", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }],
+            "url": { "raw": "{{intperf_base_url}}/api/v1/power-curves/search?limit=40&offset=0&include_data=metadata_only", "host": ["{{intperf_base_url}}"], "path": ["api", "v1", "power-curves", "search"], "query": [
+              { "key": "limit", "value": "40" }, { "key": "offset", "value": "0" }, { "key": "include_data", "value": "metadata_only" },
+              { "key": "filters", "value": "{\"field\":\"power_curve_type\",\"operator\":\"eq\",\"value\":\"TECHNICAL\"}", "disabled": true },
+              { "key": "sort", "value": "{\"conditions\":[{\"field\":\"created_at\",\"direction\":\"desc\"}]}", "disabled": true }
+            ] },
+            "description": "Filtered, sorted and paginated search with a JSON tree filter, including metadata tags. Set include_data to also return curve data. Enable optional filters and sort as needed; Postman URL-encodes their values."
+          }, "response": []
+        },
+        {
+          "name": "Get power curve data",
+          "request": {
+            "method": "GET", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }],
+            "url": { "raw": "{{intperf_base_url}}/api/v1/power-curves/data?curveIds={{curve_id}}", "host": ["{{intperf_base_url}}"], "path": ["api", "v1", "power-curves", "data"], "query": [
+              { "key": "curveIds", "value": "{{curve_id}}", "description": "Add more curveIds rows to request several IDs (not comma-separated)." }
+            ] },
+            "description": "Returns curve data from Artifactory, filtered by curve UUIDs. Returns per-ID results; 404 with results[].status=not_found can be normal, 207 is mixed, 502 indicates download failure."
+          }, "response": []
+        },
+        {
+          "name": "Create power curves",
+          "request": {
+            "method": "POST", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"power_curves\": [\n    {\n      \"power_curve_type\": \"TECHNICAL\",\n      \"attributes\": {},\n      \"metadata_tags\": {}\n    }\n  ]\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{intperf_base_url}}/api/v1/power-curves/",
+            "description": "WRITE: creates records. Replace the template with validated attributes, metadata and optional data before sending; schema registry may reject incomplete examples."
+          }, "response": []
+        }
+      ]
+    },
+    {
+      "name": "Thrust curves",
+      "item": [
+        {
+          "name": "List thrust curves",
+          "request": {
+            "method": "GET", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }],
+            "url": { "raw": "{{intperf_base_url}}/api/v1/thrust-curves/?limit=40&offset=0&include_data=metadata_only", "host": ["{{intperf_base_url}}"], "path": ["api", "v1", "thrust-curves", ""], "query": [
+              { "key": "thrust_curve_type", "value": "TECHNICAL", "disabled": true }, { "key": "limit", "value": "40" }, { "key": "offset", "value": "0" }, { "key": "include_data", "value": "metadata_only" },
+              { "key": "attributes", "value": "{}", "disabled": true }, { "key": "tags", "value": "{}", "disabled": true }
+            ] }, "description": "Paginated metadata. Enable optional type and JSON attributes/tags filters as needed."
+          }, "response": []
+        },
+        {
+          "name": "Search thrust curves",
+          "request": {
+            "method": "GET", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }],
+            "url": { "raw": "{{intperf_base_url}}/api/v1/thrust-curves/search?limit=40&offset=0&include_data=metadata_only", "host": ["{{intperf_base_url}}"], "path": ["api", "v1", "thrust-curves", "search"], "query": [
+              { "key": "limit", "value": "40" }, { "key": "offset", "value": "0" }, { "key": "include_data", "value": "metadata_only" },
+              { "key": "filters", "value": "{\"field\":\"thrust_curve_type\",\"operator\":\"eq\",\"value\":\"TECHNICAL\"}", "disabled": true },
+              { "key": "sort", "value": "{\"conditions\":[{\"field\":\"created_at\",\"direction\":\"desc\"}]}", "disabled": true }
+            ] }, "description": "Enable optional structured JSON filters and sort as needed."
+          }, "response": []
+        },
+        {
+          "name": "Get thrust curve data",
+          "request": {
+            "method": "GET", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }],
+            "url": { "raw": "{{intperf_base_url}}/api/v1/thrust-curves/data?curveIds={{curve_id}}", "host": ["{{intperf_base_url}}"], "path": ["api", "v1", "thrust-curves", "data"], "query": [
+              { "key": "curveIds", "value": "{{curve_id}}", "description": "Repeat this query key for multiple IDs." }
+            ] }, "description": "Set curve_id to a thrust_curve_id from the list response."
+          }, "response": []
+        },
+        {
+          "name": "Create thrust curves",
+          "request": {
+            "method": "POST", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"thrust_curves\": [\n    {\n      \"thrust_curve_type\": \"TECHNICAL\",\n      \"attributes\": {},\n      \"metadata_tags\": {}\n    }\n  ]\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{intperf_base_url}}/api/v1/thrust-curves/", "description": "WRITE: template only. Populate attributes, metadata and data to satisfy server validation."
+          }, "response": []
+        }
+      ]
+    },
+    {
+      "name": "Noise curves",
+      "item": [
+        {
+          "name": "List noise curves",
+          "request": {
+            "method": "GET", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }],
+            "url": { "raw": "{{intperf_base_url}}/api/v1/noise-curves/?limit=40&offset=0&include_data=metadata_only", "host": ["{{intperf_base_url}}"], "path": ["api", "v1", "noise-curves", ""], "query": [
+              { "key": "noise_curve_type", "value": "TECHNICAL", "disabled": true }, { "key": "limit", "value": "40" }, { "key": "offset", "value": "0" }, { "key": "include_data", "value": "metadata_only" },
+              { "key": "attributes", "value": "{}", "disabled": true }, { "key": "tags", "value": "{}", "disabled": true }
+            ] }, "description": "Paginated metadata. Enable optional type and JSON attributes/tags filters as needed."
+          }, "response": []
+        },
+        {
+          "name": "Search noise curves",
+          "request": {
+            "method": "GET", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }],
+            "url": { "raw": "{{intperf_base_url}}/api/v1/noise-curves/search?limit=40&offset=0&include_data=metadata_only", "host": ["{{intperf_base_url}}"], "path": ["api", "v1", "noise-curves", "search"], "query": [
+              { "key": "limit", "value": "40" }, { "key": "offset", "value": "0" }, { "key": "include_data", "value": "metadata_only" },
+              { "key": "filters", "value": "{\"field\":\"noise_curve_type\",\"operator\":\"eq\",\"value\":\"TECHNICAL\"}", "disabled": true },
+              { "key": "sort", "value": "{\"conditions\":[{\"field\":\"created_at\",\"direction\":\"desc\"}]}", "disabled": true }
+            ] }, "description": "Enable optional structured JSON filters and sort as needed."
+          }, "response": []
+        },
+        {
+          "name": "Get noise curve data",
+          "request": {
+            "method": "GET", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }],
+            "url": { "raw": "{{intperf_base_url}}/api/v1/noise-curves/data?curveIds={{curve_id}}", "host": ["{{intperf_base_url}}"], "path": ["api", "v1", "noise-curves", "data"], "query": [
+              { "key": "curveIds", "value": "{{curve_id}}", "description": "Repeat this query key for multiple IDs." }
+            ] }, "description": "Set curve_id to a noise_curve_id from the list response."
+          }, "response": []
+        },
+        {
+          "name": "Create noise curves",
+          "request": {
+            "method": "POST", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"noise_curves\": [\n    {\n      \"noise_curve_type\": \"TECHNICAL\",\n      \"attributes\": {},\n      \"metadata_tags\": {}\n    }\n  ]\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{intperf_base_url}}/api/v1/noise-curves/", "description": "WRITE: template only. Populate attributes, metadata and data to satisfy server validation."
+          }, "response": []
+        }
+      ]
+    },
+    {
+      "name": "Load models",
+      "item": [
+        {
+          "name": "List load models",
+          "request": {
+            "method": "GET", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }],
+            "url": { "raw": "{{intperf_base_url}}/api/v1/load-models/?limit=40&offset=0&include_data=metadata_only", "host": ["{{intperf_base_url}}"], "path": ["api", "v1", "load-models", ""], "query": [
+              { "key": "load_model_type", "value": "RELEASED", "disabled": true }, { "key": "limit", "value": "40" }, { "key": "offset", "value": "0" }, { "key": "include_data", "value": "metadata_only" },
+              { "key": "attributes", "value": "{}", "disabled": true }, { "key": "tags", "value": "{}", "disabled": true }
+            ] }, "description": "Paginated metadata. Enable optional JSON attributes/tags or load_model_type filters as needed."
+          }, "response": []
+        },
+        {
+          "name": "Search load models",
+          "request": {
+            "method": "GET", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }],
+            "url": { "raw": "{{intperf_base_url}}/api/v1/load-models/search?limit=40&offset=0&include_data=metadata_only", "host": ["{{intperf_base_url}}"], "path": ["api", "v1", "load-models", "search"], "query": [
+              { "key": "limit", "value": "40" }, { "key": "offset", "value": "0" }, { "key": "include_data", "value": "metadata_only" },
+              { "key": "filters", "value": "{\"field\":\"load_model_type\",\"operator\":\"eq\",\"value\":\"RELEASED\"}", "disabled": true },
+              { "key": "sort", "value": "{\"conditions\":[{\"field\":\"created_at\",\"direction\":\"desc\"}]}", "disabled": true }
+            ] }, "description": "Enable optional structured JSON filters and sort as needed."
+          }, "response": []
+        },
+        {
+          "name": "Get load model data",
+          "request": {
+            "method": "GET", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }],
+            "url": { "raw": "{{intperf_base_url}}/api/v1/load-models/data?ids={{load_model_id}}", "host": ["{{intperf_base_url}}"], "path": ["api", "v1", "load-models", "data"], "query": [
+              { "key": "ids", "value": "{{load_model_id}}", "description": "Repeat ids for multiple load model IDs." }
+            ] }, "description": "Documented in the current live OpenAPI spec; older handover docs said this route did not exist and dev records had no content. Availability of data is not verified."
+          }, "response": []
+        },
+        {
+          "name": "Create load models",
+          "request": {
+            "method": "POST", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"load_models\": [\n    {\n      \"load_model_type\": \"RELEASED\",\n      \"attributes\": {},\n      \"metadata_tags\": {}\n    }\n  ]\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{intperf_base_url}}/api/v1/load-models/", "description": "WRITE: template only. Populate attributes, metadata and data to satisfy server validation."
+          }, "response": []
+        }
+      ]
+    },
+    {
+      "name": "Product management",
+      "item": [
+        {
+          "name": "Upsert performance specification",
+          "request": {
+            "method": "POST", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"created_by\": \"{{created_by}}\",\n  \"status\": \"DRAFT\",\n  \"parts\": []\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{intperf_base_url}}/api/v1/product-management/performance-specification/", "description": "WRITE: creates a specification or updates one when performance_specification_id is provided. Set created_by in a private environment."
+          }, "response": []
+        },
+        {
+          "name": "Upsert performance specification part",
+          "request": {
+            "method": "POST", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"part_type\": \"LaC\",\n  \"comment\": \"Initial draft\",\n  \"classification_level\": \"RESTRICTED\",\n  \"document_name\": \"{{document_name}}\",\n  \"created_by\": \"{{created_by}}\",\n  \"performance_object_ids\": []\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{intperf_base_url}}/api/v1/product-management/performance-specification/part", "description": "WRITE: creates a part or a new version when performance_specification_part_id is provided. Provide created_by and document_name."
+          }, "response": []
+        },
+        {
+          "name": "List performance specification parts",
+          "request": {
+            "method": "GET", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }],
+            "url": { "raw": "{{intperf_base_url}}/api/v1/product-management/performance-specification/part?latest_only=true&limit=40&offset=0", "host": ["{{intperf_base_url}}"], "path": ["api", "v1", "product-management", "performance-specification", "part"], "query": [
+              { "key": "latest_only", "value": "true", "description": "Required boolean." }, { "key": "limit", "value": "40" }, { "key": "offset", "value": "0" },
+              { "key": "filters", "value": "{\"field\":\"status\",\"operator\":\"eq\",\"value\":\"DRAFT\"}", "disabled": true }
+            ] }, "description": "When latest_only=false returns all matching part versions."
+          }, "response": []
+        },
+        {
+          "name": "Get performance specification part",
+          "request": {
+            "method": "GET", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }],
+            "url": { "raw": "{{intperf_base_url}}/api/v1/product-management/performance-specification/part/{{performance_specification_part_id}}", "host": ["{{intperf_base_url}}"], "path": ["api", "v1", "product-management", "performance-specification", "part", "{{performance_specification_part_id}}"], "query": [
+              { "key": "performance_specification_part_version_id", "value": "{{performance_specification_part_version_id}}", "disabled": true }
+            ] }, "description": "Returns the newest version by default, or a specified version when the optional query parameter is enabled."
+          }, "response": []
+        },
+        {
+          "name": "Append composition log",
+          "request": {
+            "method": "POST", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"operations\": [\n    {\n      \"target_uuid\": \"{{target_uuid}}\",\n      \"source_uuid\": \"{{source_uuid}}\",\n      \"operation\": { \"type\": \"COPY_ALL_DATA\" }\n    }\n  ]\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{intperf_base_url}}/api/v1/product-management/composition-log/", "description": "WRITE: append operations to a target. Set target_uuid and source_uuid to real UUIDs first."
+          }, "response": []
+        },
+        {
+          "name": "Submit commercial object promotion",
+          "request": {
+            "method": "POST", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"curve_type\": \"POWER_CURVE\",\n  \"created_by\": \"{{created_by}}\",\n  \"data\": {\n    \"title\": \"POWER\",\n    \"axes\": {\n      \"rows\": { \"name\": \"windSpeed\", \"label\": \"Wind Speed\", \"unit\": \"m/s\", \"values\": [3.0] },\n      \"columns\": { \"name\": \"airDensity\", \"label\": \"Air Density\", \"unit\": \"kg/m3\", \"values\": [1.225] }\n    },\n    \"values\": { \"name\": \"power\", \"label\": \"Power\", \"unit\": \"kW\" },\n    \"data\": [[0.0]]\n  }\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{intperf_base_url}}/api/v1/product-management/commercial-object-promotion/", "description": "WRITE: submit a commercial object. Replace illustrative matrix and created_by before sending."
+          }, "response": []
+        }
+      ]
+    },
+    {
+      "name": "Attributes",
+      "item": [
+        {
+          "name": "IP attribute sets",
+          "request": {
+            "method": "POST", "header": [{ "key": "User-Agent", "value": "Postman-IntPerf/1.0" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"model_set_name\": \"power_curve\",\n  \"column_names\": [\"pc_rotor_dia\", \"power_rating\"],\n  \"attribute_filters\": {}\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{intperf_base_url}}/api/v1/attribute-set", "description": "Returns distinct combinations of the selected attribute columns (column_names), optionally narrowed by attribute_filters. Metadata tags are not included. POST is read-like and does not change data."
+          }, "response": []
+        }
+      ]
+    },
+    {
+      "name": "Prototype app proxy (optional)",
+      "description": "The four routes exposed by the PlantDesign.ai Flask app, not by IntPerf itself. Set app_base_url to the running app. The app handles IntPerf client credentials server-side and these routes do not accept the collection's bearer token.",
+      "auth": { "type": "noauth" },
+      "item": [
+        {
+          "name": "IntPerf configuration status",
+          "request": { "method": "GET", "url": "{{app_base_url}}/api/intperf/status", "description": "Returns configured and environment; does not require IntPerf credentials." }, "response": []
+        },
+        {
+          "name": "Proxy list power curves",
+          "request": {
+            "method": "GET", "url": { "raw": "{{app_base_url}}/api/intperf/power-curves?limit=40&offset=0", "host": ["{{app_base_url}}"], "path": ["api", "intperf", "power-curves"], "query": [
+              { "key": "powerCurveType", "value": "TECHNICAL", "disabled": true }, { "key": "limit", "value": "40" }, { "key": "offset", "value": "0" },
+              { "key": "attributes", "value": "{}", "disabled": true }, { "key": "tags", "value": "{}", "disabled": true }
+            ] }, "description": "App query parameter uses camelCase powerCurveType, unlike the upstream API."
+          }, "response": []
+        },
+        {
+          "name": "Proxy get power curve data",
+          "request": { "method": "GET", "url": { "raw": "{{app_base_url}}/api/intperf/power-curves/data?curveIds={{curve_id}}", "host": ["{{app_base_url}}"], "path": ["api", "intperf", "power-curves", "data"], "query": [
+            { "key": "curveIds", "value": "{{curve_id}}", "description": "App route expects comma-separated IDs, unlike upstream repeated curveIds keys." }
+          ] }, "description": "Returns app-wrapped numeric data; curveIds is required."
+          }, "response": []
+        },
+        {
+          "name": "Proxy list load models",
+          "request": { "method": "GET", "url": { "raw": "{{app_base_url}}/api/intperf/load-models?limit=40&offset=0", "host": ["{{app_base_url}}"], "path": ["api", "intperf", "load-models"], "query": [
+            { "key": "loadModelType", "value": "RELEASED", "disabled": true }, { "key": "limit", "value": "40" }, { "key": "offset", "value": "0" },
+            { "key": "attributes", "value": "{}", "disabled": true }, { "key": "tags", "value": "{}", "disabled": true }
+          ] }, "description": "Metadata only. App query parameter uses camelCase loadModelType."
+          }, "response": []
+        }
+      ]
+    }
+  ]
+}

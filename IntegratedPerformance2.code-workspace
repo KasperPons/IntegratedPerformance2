@@ -1,0 +1,20 @@
+{
+	"folders": [
+		{
+			"name": "IntegratedPerformance2",
+			"path": "."
+		},
+		{
+			"name": "Original IntegratedPerformance",
+			"path": "..\\IntegratedPerformance\\IntegratedPerformance"
+		},
+		{
+			"name": "ValueOptimisation reference",
+			"path": "..\\ValueOptimisation\\valueOptimisation"
+		}
+	],
+	"settings": {},
+	"extensions": {
+		"recommendations": ["ms-dotnettools.csharp"]
+	}
+}
